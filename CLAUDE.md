@@ -39,3 +39,13 @@ Conventional commits (feat:, fix:, test:, docs:, chore:). Small commits, one con
 
 ## Roadmap
 M0 data pipeline. M1 playable board and API. M2 train mode. M3 notes and review. M4 leak finder (own games vs graph). M5 bot opponent.
+
+## Charter amendment v2 (applies from Milestone 2)
+- Invariant 2 is refined: repertoire answers are revealed by the server only through the train-mode reveal rules (M2) and through dev-only edit endpoints (M3). All other responses stay answer-free.
+- Invariant 3 is refined: data/london-white.json stays read-only at runtime. Allowed additional local files: data/curation.json (human notes and pins, M3), data/config/*.json (seed inputs), data/user/ (gitignored caches of imported games, M4). Seed never overwrites curation.json.
+- Edit endpoints and file writes are enabled only when NODE_ENV=development and the request host is localhost. All writes are atomic (temp file + rename) and zod-validated.
+- Pure logic shared between tests and the browser (for example SRS scheduling) lives in /public/js/*.js as plain ES modules with no DOM access, so vitest can import it.
+- Progress data in localStorage is versioned (schemaVersion), wrapped in try/catch, and always has JSON export/import.
+
+## Milestone 4 answer exception
+M4 analysis results for the user's own games may include the expected main move for each of the user's deviations. This exception is limited to those results.

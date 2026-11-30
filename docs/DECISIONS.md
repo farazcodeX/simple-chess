@@ -27,3 +27,15 @@ Normalize every edge by playing Explorer SAN and recording chess.js's LAN coordi
 Pin the [Lichess opening TSVs](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074) and retain their license. These TSVs contain PGN but lack EPD, so replay the PGN and keep the first exact label in file order. A seed can then run completely offline against a populated cache.
 
 Keep deviation candidates in the seed report. The validator shows the top ten from a matching local report. Putting discarded candidates in graph nodes would mix diagnostics with the repertoire.
+
+## Approved M3 plan for changing the main move
+
+A new main move can require a subtree the current seed did not emit. The dev-only Set main action will validate and atomically update `data/config/overrides.json`, then rerun the seed with its existing cache. Cached positions are reused and only missing positions are fetched. A curation-only pin cannot generate the new subtree. Alternative pins remain restricted to existing children. Alts, hidden replies, notes, whys, and tags stay in `data/curation.json`, which the seed never writes.
+
+## Approved M4 plan for analysis results
+
+To explain a deviation in the user's own game, M4 may return the expected main move alongside that deviation. The exception applies only to the user's analysis results. The live walkthrough uses the username the user supplies when M4 reaches that checkpoint.
+
+## Milestone review checkpoints
+
+Finish and report the live M0 seed before starting M1. Stop after the M1 browser walkthrough and position response capture for confirmation before starting M2. Report and push each of M2 through M4 at its milestone boundary. Push each completed slice to main.
