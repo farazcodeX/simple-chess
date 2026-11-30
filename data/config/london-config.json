@@ -1,0 +1,25 @@
+{
+  "ratings": [2000, 2200, 2500],
+  "speeds": ["blitz", "rapid", "classical"],
+  "minShare": 0.03,
+  "minGames": 50,
+  "maxRepliesPerNode": 6,
+  "maxPly": 20,
+  "maxPositions": 5000,
+  "whitelistSan": [
+    "d4",
+    "Bf4",
+    "e3",
+    "Nf3",
+    "c3",
+    "Nbd2",
+    "Bd3",
+    "h3",
+    "O-O",
+    "Qb3",
+    "Qc2",
+    "Ne5",
+    "Bg3"
+  ],
+  "recaptureRule": true
+}

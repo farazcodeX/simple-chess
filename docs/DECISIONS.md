@@ -17,3 +17,13 @@ Keep Explorer request statistics out of graph metadata so cache-backed runs can 
 The [official Lichess OpenAPI spec](https://github.com/lichess-org/api/blob/090c812efcf2f14104c60b7655ce7140c32ede25/doc/specs/tags/openingexplorer/lichess.yaml) lists the supported query parameters and rating buckets. The request asks for up to 256 moves so repertoire selection considers more than the default 12. The client stores only the parsed counts and SAN required by the seed. Capturing the full response would retain unused fields. URL-only cache keys permit reuse after token rotation.
 
 Use Undici's environment proxy dispatcher so Node 20 requests honor the cloud and local proxy settings with TLS verification.
+
+## M0 graph generation and validation
+
+The walker expands each EPD once in breadth-first order. The first path in stable move order supplies the recapture context if multiple paths reach one node. Storing context-specific duplicate positions would break EPD identity. At the position cap, the walker processes already-admitted nodes and omits edges that would introduce new nodes. At the request cap, the dry run removes edges to unfetched nodes and keeps the cache for the next run.
+
+Normalize every edge by playing Explorer SAN and recording chess.js's LAN coordinate string. The [Explorer indexing source](https://github.com/lichess-org/lila-openingexplorer/blob/d26ac7accbe8bdb5bd14c64ea2271ad1efa4ca33/src/server/replay.rs) stores moves in Chess960 UCI, so castling coordinates from the service cannot be copied directly. Tests assert standard king-destination coordinates for both colors.
+
+Pin the [Lichess opening TSVs](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074) and retain their license. These TSVs contain PGN but lack EPD, so replay the PGN and keep the first exact label in file order. A seed can then run completely offline against a populated cache.
+
+Keep deviation candidates in the seed report. The validator shows the top ten from a matching local report. Putting discarded candidates in graph nodes would mix diagnostics with the repertoire.
