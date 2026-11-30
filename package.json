@@ -1,0 +1,41 @@
+{
+  "name": "co-chess",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "vitest run",
+    "seed": "tsx scripts/seed.ts",
+    "validate": "tsx scripts/validate.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm test && npm run validate"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/farazcodeX/simple-chess.git"
+  },
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/farazcodeX/simple-chess/issues"
+  },
+  "homepage": "https://github.com/farazcodeX/simple-chess#readme",
+  "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^3.2.7"
+  }
+}
