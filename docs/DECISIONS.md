@@ -57,3 +57,7 @@ Among eligible White moves, the highest score establishes a 15-point default tol
 ## M2 reply sampling and display plan
 
 When `meta.statsKind` is `evaluation`, reply sampling must be uniform and the UI must omit all game-frequency claims, including rating-filter percentages. At M2 add a Vitest case using an injected RNG that exercises each equally sized reply interval with all shares set to zero. Add a UI check that evaluation replies display without frequency claims. The current checkout has no reply sampler or training UI.
+
+## M0 offline reproducibility command
+
+`npm run seed:verify` replays the saved source and config from the cache, validates the regenerated graph, and compares serialized bytes while substituting the original timestamp. It leaves the published graph and matching seed report intact. A regular offline seed still writes new output.

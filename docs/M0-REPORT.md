@@ -1,6 +1,8 @@
 # Milestone 0 verification report
 
-The pipeline implementation is on `main`. The real Explorer seed and the milestone acceptance check are pending.
+The pipeline implementation is on `main`. The default provider is ChessDB. The live seed and live-data acceptance checks will run on the user’s computer.
+
+## Original Lichess implementation
 
 ## Implementation log
 
@@ -45,11 +47,59 @@ Top 10 deviation candidates
   None
 ```
 
-## Live seed and acceptance status
+## Original Lichess connectivity checks
 
 - A clean `npm ci` installed 177 packages successfully. npm emitted warnings about ESLint 9 support and esbuild's install script. The installed tools ran successfully.
 - The Explorer probe stopped at the cloud proxy with `curl: (56) CONNECT tunnel failed, response 403`. The proxy returned the denial before an Explorer HTTP response.
 - The live dry run exited 1 with `Seed failed: Missing LICHESS_TOKEN in .env.local. See README.md.`
 - In the actual checkout, `npm run check` passed typecheck, lint, and all 23 tests. It exited 1 at `Validation failed: ENOENT: no such file or directory, open 'data/london-white.json'`.
 
-After enabling Explorer egress and configuring the local token, run the live dry run, the full seed, the offline comparison, and `npm run check`. Add the live seed summary and validator output to this report and commit the generated graph. Milestone 1 starts only after those checks pass.
+The Lichess path stays available for runs with a token. The live milestone checkpoint now uses ChessDB.
+
+## ChessDB implementation log
+
+| Commit | Slice | Verification |
+| --- | --- | --- |
+| `e091e8d` | Opening source interface and Lichess adapter | Typecheck, lint, and 23 tests passed |
+| `80a1c2f` | Typed ChessDB transport, retries, and separate cache keys | Typecheck, lint, and 33 tests passed |
+| `a88cc11` | Evaluation selection, metadata, validator, and unknown-leaf reporting | Typecheck, lint, and 39 tests passed |
+| Offline verification and documentation | Read-only byte comparison and CLI smoke coverage | Full fixture check passed with 40 tests |
+
+## ChessDB fixture verification
+
+An isolated copy used mocked responses and four cached positions. `npm run seed -- --max-requests 20` retained the cache and left the graph absent. A separate mocked transport test exercised the actual 20-request cutoff. The subsequent full fixture seed printed:
+
+```text
+Seed summary {
+  positions: 4,
+  moves: 3,
+  needsReview: 2,
+  deepestPly: 2,
+  requests: 0,
+  cacheHits: 4,
+  positionCapReached: false,
+  requestLimited: false,
+  unknownLeaves: 2,
+  unknownLeavesByPly: { '2': 2 }
+}
+Popularity deviations unavailable for evaluation data
+Wrote data/london-white.json
+```
+
+The graph was 3,410 bytes (3.41 KB). `npm run seed:verify` printed `Graph bytes match apart from meta.generatedAt`. `npm run validate` and `npm run check` exited 0. The latter passed all 40 tests and printed:
+
+```text
+Validated 4 positions and 3 moves
+Nodes per ply { '0': 1, '1': 1, '2': 2 }
+Needs review 2
+Up to 10 nodes with most children
+  2  rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -
+  1  rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -
+  0  rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -
+  0  rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -
+Popularity deviations unavailable for evaluation data
+```
+
+## Live ChessDB acceptance
+
+Pending. Follow the [local run instructions](../README.md#generate-and-verify-the-graph). Add the full seed summary, validator output, graph size in KB, and offline verification and check results here before pushing the generated graph. ChessDB provides no observed game frequencies, so there is no popularity deviation ranking. Milestone 1 starts after the live checkpoint is reviewed.

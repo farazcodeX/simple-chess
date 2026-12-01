@@ -1,7 +1,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { parseArgs, parseEnv } from "node:util";
 import { ChessDbClient } from "../lib/chessdb";
-import { readJson, writeJsonAtomic } from "../lib/files";
+import { formatJson, readJson, writeJsonAtomic } from "../lib/files";
 import { londonConfigSchema, overridesSchema } from "../lib/graph-types";
 import { ExplorerClient, lichessOpeningSource } from "../lib/lichess-explorer";
 import { loadOpenings } from "../lib/openings";
@@ -13,6 +13,7 @@ async function seed() {
     options: {
       offline: { type: "boolean" },
       resume: { type: "boolean" },
+      verify: { type: "boolean" },
       "max-requests": { type: "string" },
     },
   });
@@ -26,9 +27,10 @@ async function seed() {
   ) {
     throw new Error("--max-requests requires a positive integer");
   }
-  if (values.offline && (values.resume || maxRequests !== undefined)) {
+  const offline = values.offline || values.verify;
+  if (offline && (values.resume || maxRequests !== undefined)) {
     throw new Error(
-      "--offline cannot be combined with --resume or --max-requests",
+      "--offline and --verify cannot be combined with --resume or --max-requests",
     );
   }
 
@@ -40,9 +42,10 @@ async function seed() {
   );
   const openings = await loadOpenings("data/openings");
   const cacheDir = "data/cache";
+  const graphPath = "data/london-white.json";
   const useChessDb = config.source === "chessdb";
   const token =
-    values.offline || useChessDb
+    offline || useChessDb
       ? undefined
       : await readFile(".env.local", "utf8")
           .then((contents) => parseEnv(contents).LICHESS_TOKEN?.trim())
@@ -52,7 +55,7 @@ async function seed() {
           });
   const clientOptions = {
     cacheDir,
-    offline: values.offline,
+    offline,
     maxRequests,
     onRequest: (count: number) => {
       if (count % 25 === 0)
@@ -79,6 +82,18 @@ async function seed() {
       source,
     });
     validateGraph(result.graph);
+    if (values.verify) {
+      const saved = await readFile(graphPath, "utf8");
+      const baseline = validateGraph(JSON.parse(saved));
+      result.graph.meta.generatedAt = baseline.meta.generatedAt;
+      if (saved !== formatJson(result.graph)) {
+        throw new Error(
+          "Offline graph differs from saved graph beyond meta.generatedAt",
+        );
+      }
+      console.log("Graph bytes match apart from meta.generatedAt");
+      return;
+    }
     const summary = {
       ...result.graph.meta.counts,
       ...client.stats,
@@ -113,7 +128,7 @@ async function seed() {
         unknownLeavesByPly: result.unknownLeavesByPly,
       }),
     });
-    await writeJsonAtomic("data/london-white.json", result.graph);
+    await writeJsonAtomic(graphPath, result.graph);
     console.log("Wrote data/london-white.json");
   } finally {
     await client.close();

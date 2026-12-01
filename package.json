@@ -7,7 +7,8 @@
     "validate": "tsx scripts/validate.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "check": "npm run typecheck && npm run lint && npm test && npm run validate"
+    "check": "npm run typecheck && npm run lint && npm test && npm run validate",
+    "seed:verify": "tsx scripts/seed.ts --verify"
   },
   "repository": {
     "type": "git",
