@@ -46,3 +46,22 @@ git diff --cached --check
 git commit -m "data: publish ChessDB London repertoire and seed report"
 git push origin main
 ```
+
+## How to run the QA locally (PowerShell)
+
+Run from the repository root after committing the live graph and updating the live acceptance section of `docs/M0-REPORT.md`:
+
+```powershell
+git switch main
+git pull --ff-only origin main
+npm ci
+npm run qa
+```
+
+If your graph or cache is somewhere else, pass their paths explicitly:
+
+```powershell
+npm run qa -- --graph ".\data\london-white.json" --cache-dir "C:\path\to\chessdb-cache"
+```
+
+QA writes `docs/M0-QA.md` and prints the summary table. Graph mutation and offline replay run on temporary copies. The cache stays on your computer. Missing cache data produces BLOCKED checks and a PROVISIONAL verdict. The clean-clone check audits your checked-out commit and installs the pinned npm dependencies.
