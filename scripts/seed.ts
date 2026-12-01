@@ -2,7 +2,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { parseArgs, parseEnv } from "node:util";
 import { readJson, writeJsonAtomic } from "../lib/files";
 import { londonConfigSchema, overridesSchema } from "../lib/graph-types";
-import { ExplorerClient } from "../lib/lichess-explorer";
+import { ExplorerClient, lichessOpeningSource } from "../lib/lichess-explorer";
 import { loadOpenings } from "../lib/openings";
 import { buildGraph } from "../lib/seed-graph";
 import { validateGraph } from "../lib/validate-graph";
@@ -67,7 +67,7 @@ async function seed() {
       overrides,
       openings,
       generatedAt,
-      getPosition: (fen) => client.getPosition(fen, config),
+      source: lichessOpeningSource(client, config),
     });
     validateGraph(result.graph);
     const summary = {

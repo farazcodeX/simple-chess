@@ -8,10 +8,11 @@ import type {
   Opening,
 } from "./graph-types";
 import {
-  explorerEndpoint,
   RequestLimitReached,
-  type ExplorerPosition,
-} from "./lichess-explorer";
+  type GameCounts,
+  type GamePosition,
+  type OpeningSource,
+} from "./opening-source";
 
 export interface Deviation {
   epd: string;
@@ -25,7 +26,7 @@ interface Options {
   config: LondonConfig;
   overrides: Readonly<Record<string, string>>;
   openings: ReadonlyMap<string, Opening>;
-  getPosition: (fen: string) => Promise<ExplorerPosition>;
+  source: OpeningSource;
   generatedAt: string;
 }
 
@@ -36,19 +37,13 @@ interface QueueEntry {
 }
 
 const lexical = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const total = ({ white, draws, black }: Omit<ExplorerPosition, "moves">) =>
-  white + draws + black;
+const total = ({ white, draws, black }: GameCounts) => white + draws + black;
 
 export function compareMoves(a: GraphMove, b: GraphMove): number {
   return b.games - a.games || lexical(a.uci, b.uci);
 }
 
-function makeMove(
-  chess: Chess,
-  san: string,
-  stats: Omit<ExplorerPosition, "moves">,
-  games: number,
-) {
+function makeMove(chess: Chess, san: string, stats: GameCounts, games: number) {
   const move = chess.move(san, { strict: true });
   const result = {
     uci: move.lan,
@@ -71,7 +66,7 @@ export async function buildGraph({
   config,
   overrides,
   openings,
-  getPosition,
+  source,
   generatedAt,
 }: Options) {
   const rootEpd = normalizeEpd(new Chess().fen());
@@ -85,9 +80,9 @@ export async function buildGraph({
   for (const { epd, ply, capturedOn } of queue) {
     const fen = fenFromEpd(epd, ply);
     const chess = new Chess(fen);
-    let response: ExplorerPosition;
+    let response: GamePosition;
     try {
-      response = await getPosition(fen);
+      response = await source.getPosition(fen);
     } catch (error) {
       if (!(error instanceof RequestLimitReached)) throw error;
       requestLimited = true;
@@ -172,7 +167,7 @@ export async function buildGraph({
       name: "London System, White",
       rootEpd,
       generatedAt,
-      source: explorerEndpoint,
+      source: source.endpoint,
       params: config,
       counts: {
         positions: positions.size,

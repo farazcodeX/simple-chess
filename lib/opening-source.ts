@@ -1,0 +1,20 @@
+export interface GameCounts {
+  white: number;
+  draws: number;
+  black: number;
+}
+
+export interface GamePosition extends GameCounts {
+  moves: (GameCounts & { san: string })[];
+}
+
+export interface OpeningSource<Position = GamePosition> {
+  readonly endpoint: string;
+  getPosition(fen: string): Promise<Position>;
+}
+
+export class RequestLimitReached extends Error {
+  constructor() {
+    super("Opening source request limit reached");
+  }
+}

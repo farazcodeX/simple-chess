@@ -2,7 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ExplorerClient, RequestLimitReached } from "./lichess-explorer";
+import { ExplorerClient } from "./lichess-explorer";
+import { RequestLimitReached } from "./opening-source";
 
 const filters = { ratings: [2500] as [2500], speeds: ["blitz"] as ["blitz"] };
 const stats = { white: 100, draws: 20, black: 100, moves: [] };

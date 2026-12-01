@@ -2,7 +2,8 @@ import { Chess } from "chess.js";
 import { expect, it, vi } from "vitest";
 import { normalizeEpd } from "./epd";
 import { londonConfigSchema } from "./graph-types";
-import { RequestLimitReached } from "./lichess-explorer";
+import { explorerEndpoint } from "./lichess-explorer";
+import { RequestLimitReached } from "./opening-source";
 import { buildGraph } from "./seed-graph";
 import { validateGraph } from "./validate-graph";
 import type { ExplorerPosition } from "./lichess-explorer";
@@ -44,7 +45,7 @@ function setup(lines: [string[], [string, number][]][]) {
     config: base,
     overrides: {},
     openings: new Map(),
-    getPosition,
+    source: { endpoint: explorerEndpoint, getPosition },
     generatedAt,
   };
 }
@@ -78,7 +79,7 @@ it("merges transpositions and keeps deterministic ordering, labels, and deviatio
   const { graph, deviations } = await buildGraph(options);
   expect(validateGraph(graph)).toEqual(graph);
   expect(
-    options.getPosition.mock.calls
+    options.source.getPosition.mock.calls
       .map(([fen]) => normalizeEpd(fen))
       .filter((epd) => epd === position(first)),
   ).toHaveLength(1);
@@ -181,9 +182,12 @@ it("filters black replies and keeps only reachable edges under both caps", async
   ).toEqual(["d5"]);
   const partial = await buildGraph({
     ...options,
-    getPosition: async (fen) => {
-      if (normalizeEpd(fen) !== position()) throw new RequestLimitReached();
-      return options.getPosition(fen);
+    source: {
+      ...options.source,
+      getPosition: async (fen) => {
+        if (normalizeEpd(fen) !== position()) throw new RequestLimitReached();
+        return options.source.getPosition(fen);
+      },
     },
   });
   expect(partial.requestLimited).toBe(true);

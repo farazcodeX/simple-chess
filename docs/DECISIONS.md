@@ -39,3 +39,7 @@ To explain a deviation in the user's own game, M4 may return the expected main m
 ## Milestone review checkpoints
 
 Finish and report the live M0 seed before starting M1. Stop after the M1 browser walkthrough and position response capture for confirmation before starting M2. Report and push each of M2 through M4 at its milestone boundary. Push each completed slice to main.
+
+## M0 opening source interface
+
+The walker receives an opening source with an endpoint and a position lookup. The Lichess adapter supplies its existing filters, authentication, and game statistics. This keeps provider request details out of graph traversal.

@@ -7,6 +7,8 @@ import { z } from "zod";
 import { readJson, writeJsonAtomic } from "./files";
 import { gameCount, type LondonConfig } from "./graph-types";
 
+import { RequestLimitReached, type OpeningSource } from "./opening-source";
+
 export const explorerEndpoint = "https://explorer.lichess.org/lichess";
 const totals = { white: gameCount, draws: gameCount, black: gameCount };
 const explorerPosition = z.object({
@@ -35,10 +37,14 @@ export function explorerUrl(fen: string, filters: Filters): URL {
   return url;
 }
 
-export class RequestLimitReached extends Error {
-  constructor() {
-    super("Explorer request limit reached");
-  }
+export function lichessOpeningSource(
+  client: ExplorerClient,
+  filters: Filters,
+): OpeningSource {
+  return {
+    endpoint: explorerEndpoint,
+    getPosition: (fen) => client.getPosition(fen, filters),
+  };
 }
 
 interface Options {
