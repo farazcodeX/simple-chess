@@ -1,8 +1,9 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ExplorerClient } from "./lichess-explorer";
+import { ExplorerClient, explorerUrl } from "./lichess-explorer";
 import { RequestLimitReached } from "./opening-source";
 
 const filters = { ratings: [2500] as [2500], speeds: ["blitz"] as ["blitz"] };
@@ -96,4 +97,14 @@ it("redacts the token from rejection excerpts", async () => {
   await expect(makeClient(fetch).getPosition("fen", filters)).rejects.toThrow(
     "HTTP 403: Bearer [redacted]",
   );
+});
+
+it("continues to read legacy Lichess URL-hash cache entries offline", async () => {
+  const key = createHash("sha256")
+    .update(explorerUrl("fen", filters).href)
+    .digest("hex");
+  await writeFile(join(cacheDir, key + ".json"), JSON.stringify(stats));
+  await expect(
+    new ExplorerClient({ cacheDir, offline: true }).getPosition("fen", filters),
+  ).resolves.toEqual(stats);
 });

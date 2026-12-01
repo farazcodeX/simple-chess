@@ -43,3 +43,7 @@ Finish and report the live M0 seed before starting M1. Stop after the M1 browser
 ## M0 opening source interface
 
 The walker receives an opening source with an endpoint and a position lookup. The Lichess adapter supplies its existing filters, authentication, and game statistics. This keeps provider request details out of graph traversal.
+
+## M0 ChessDB transport
+
+Use HTTPS `queryall` only. The client never invokes a queue or analysis action. The [published API source](https://github.com/noobpwnftw/chessdb/blob/145bedcd6a97d221b91faafe7302a9795427b510/web/cdb.php#L1419-L1425) sets a default per-IP limit of five requests per second and can override it at deployment. We keep at least 1.2 seconds between attempts and retry the JSON throttle status as well as HTTP 429. Both providers use a source-prefixed cache key. The Lichess adapter alone can read legacy cache entries using its original URL hash.

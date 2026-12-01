@@ -18,3 +18,8 @@ export class RequestLimitReached extends Error {
     super("Opening source request limit reached");
   }
 }
+
+export interface EvaluationPosition {
+  status: "ok" | "unknown" | "checkmate" | "stalemate";
+  moves: { uci: string; san: string; score: number | "??" }[];
+}
