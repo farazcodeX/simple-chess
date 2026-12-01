@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { Chess } from "chess.js";
 import { expect, it, vi } from "vitest";
 import { fenFromEpd, normalizeEpd } from "../lib/epd";
-import { readJson } from "../lib/files";
+import { readJson, writeJsonAtomic } from "../lib/files";
 import { graphSchema, londonConfigSchema } from "../lib/graph-types";
 import { ExplorerClient } from "../lib/lichess-explorer";
 
@@ -28,9 +28,11 @@ it("runs the seed and validator CLI from a fixture cache and reproduces the JSON
   try {
     await cp("data/config", join(temp, "data/config"), { recursive: true });
     await cp("data/openings", join(temp, "data/openings"), { recursive: true });
-    const config = londonConfigSchema.parse(
-      await readJson(join(temp, "data/config/london-config.json")),
-    );
+    const configPath = join(temp, "data/config/london-config.json");
+    const config = londonConfigSchema.parse(await readJson(configPath));
+    delete config.source;
+    delete config.chessdb;
+    await writeJsonAtomic(configPath, config);
     const chess = new Chess();
     const root = fenFromEpd(normalizeEpd(chess.fen()));
     chess.move("d4");

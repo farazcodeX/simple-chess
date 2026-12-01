@@ -45,7 +45,11 @@ function setup(lines: [string[], [string, number][]][]) {
     config: base,
     overrides: {},
     openings: new Map(),
-    source: { endpoint: explorerEndpoint, getPosition },
+    source: {
+      endpoint: explorerEndpoint,
+      statsKind: "games" as const,
+      getPosition,
+    },
     generatedAt,
   };
 }
@@ -234,4 +238,15 @@ it("rejects dangling, duplicated, incorrect and illegal moves and unreachable no
       copy.meta.params.maxPly = 0;
     }),
   ).toThrow("Ply exceeds limit");
+});
+
+it("still validates a legacy Lichess graph with no statistics marker", async () => {
+  const { graph } = await buildGraph(setup([[[], [["d4", 900]]]]));
+  expect(graph.meta.statsKind).toBe("games");
+  delete graph.meta.statsKind;
+  expect(validateGraph(graph)).toEqual(graph);
+  graph.positions[position()].moves[0].evalCp = 20;
+  expect(() => validateGraph(graph)).toThrow(
+    "Game-statistics edge has an evaluation",
+  );
 });

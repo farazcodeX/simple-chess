@@ -1,5 +1,6 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { parseArgs, parseEnv } from "node:util";
+import { ChessDbClient } from "../lib/chessdb";
 import { readJson, writeJsonAtomic } from "../lib/files";
 import { londonConfigSchema, overridesSchema } from "../lib/graph-types";
 import { ExplorerClient, lichessOpeningSource } from "../lib/lichess-explorer";
@@ -39,26 +40,34 @@ async function seed() {
   );
   const openings = await loadOpenings("data/openings");
   const cacheDir = "data/cache";
-  const token = values.offline
-    ? undefined
-    : await readFile(".env.local", "utf8")
-        .then((contents) => parseEnv(contents).LICHESS_TOKEN?.trim())
-        .catch((error: NodeJS.ErrnoException) => {
-          if (error.code !== "ENOENT") throw error;
-          return undefined;
-        });
-  const client = new ExplorerClient({
+  const useChessDb = config.source === "chessdb";
+  const token =
+    values.offline || useChessDb
+      ? undefined
+      : await readFile(".env.local", "utf8")
+          .then((contents) => parseEnv(contents).LICHESS_TOKEN?.trim())
+          .catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== "ENOENT") throw error;
+            return undefined;
+          });
+  const clientOptions = {
     cacheDir,
-    token,
     offline: values.offline,
     maxRequests,
-    onRequest: (count) => {
+    onRequest: (count: number) => {
       if (count % 25 === 0)
         console.log(
           `Explorer attempts: ${count}, cached positions: ${client.stats.cacheHits}`,
         );
     },
-  });
+  };
+  const client = useChessDb
+    ? new ChessDbClient(clientOptions)
+    : new ExplorerClient({ ...clientOptions, token });
+  const source =
+    client instanceof ChessDbClient
+      ? client
+      : lichessOpeningSource(client, config);
   try {
     if (values.resume) console.log("Resuming with existing Explorer cache");
     const generatedAt = new Date().toISOString();
@@ -67,7 +76,7 @@ async function seed() {
       overrides,
       openings,
       generatedAt,
-      source: lichessOpeningSource(client, config),
+      source,
     });
     validateGraph(result.graph);
     const summary = {
@@ -75,9 +84,17 @@ async function seed() {
       ...client.stats,
       positionCapReached: result.graph.meta.truncated,
       requestLimited: result.requestLimited,
+      ...(useChessDb && {
+        unknownLeaves: result.unknownLeaves,
+        unknownLeavesByPly: result.unknownLeavesByPly,
+      }),
     };
     console.log("Seed summary", summary);
-    console.log(`Deviation candidates (${result.deviations.length})`);
+    console.log(
+      useChessDb
+        ? "Popularity deviations unavailable for evaluation data"
+        : `Deviation candidates (${result.deviations.length})`,
+    );
     for (const { epd, popularSan, chosenSan, share } of result.deviations) {
       console.log(
         `  ${popularSan} ${(share * 100).toFixed(1)}% instead of ${chosenSan} at ${epd}`,
@@ -91,6 +108,10 @@ async function seed() {
     await writeJsonAtomic(`${cacheDir}/seed-report.json`, {
       generatedAt,
       deviations: result.deviations,
+      ...(useChessDb && {
+        unknownLeaves: result.unknownLeaves,
+        unknownLeavesByPly: result.unknownLeavesByPly,
+      }),
     });
     await writeJsonAtomic("data/london-white.json", result.graph);
     console.log("Wrote data/london-white.json");

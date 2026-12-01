@@ -47,3 +47,13 @@ The walker receives an opening source with an endpoint and a position lookup. Th
 ## M0 ChessDB transport
 
 Use HTTPS `queryall` only. The client never invokes a queue or analysis action. The [published API source](https://github.com/noobpwnftw/chessdb/blob/145bedcd6a97d221b91faafe7302a9795427b510/web/cdb.php#L1419-L1425) sets a default per-IP limit of five requests per second and can override it at deployment. We keep at least 1.2 seconds between attempts and retry the JSON throttle status as well as HTTP 429. Both providers use a source-prefixed cache key. The Lichess adapter alone can read legacy cache entries using its original URL hash.
+
+## M0 evaluation-based repertoire data
+
+ChessDB has no observed game counts. Keep `schemaVersion: 1` because `meta.statsKind` and move `evalCp` are additive optional fields. New graphs declare `games` for Lichess or `evaluation` for ChessDB. A legacy graph without the marker is interpreted as game statistics. For evaluation graphs the validator requires zero values for game counts, shares, and W/D/L counts. ChessDB's modeled win/draw/loss percentages are unused. The move field `evalCp` stores the signed raw ChessDB score from the moving side's perspective, including any special mate or tablebase scores. A forced move without a published score leaves the field absent.
+
+Among eligible White moves, the highest score establishes a 15-point default tolerance band. Within that band, prefer the SAN order in the whitelist. Unlisted eligible recaptures follow listed moves in the band. With the default reply margin, Black replies must be within 30 points of the best score and at most six are retained. The game's opening position, EPD identities and graph limits still come from the same walker. An unknown position stays a leaf even with a configured override. Seed summaries count unknown leaves by ply. Terminal positions are excluded from that count.
+
+## M2 reply sampling and display plan
+
+When `meta.statsKind` is `evaluation`, reply sampling must be uniform and the UI must omit all game-frequency claims, including rating-filter percentages. At M2 add a Vitest case using an injected RNG that exercises each equally sized reply interval with all shares set to zero. Add a UI check that evaluation replies display without frequency claims. The current checkout has no reply sampler or training UI.

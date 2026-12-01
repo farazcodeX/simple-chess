@@ -36,6 +36,7 @@ export function lichessOpeningSource(
 ): OpeningSource {
   return {
     endpoint: explorerEndpoint,
+    statsKind: "games",
     getPosition: (fen) => client.getPosition(fen, filters),
   };
 }

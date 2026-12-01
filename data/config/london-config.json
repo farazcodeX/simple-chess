@@ -1,4 +1,6 @@
 {
+  "source": "chessdb",
+  "chessdb": { "replyMargin": 30, "whitelistTolerance": 15 },
   "ratings": [2000, 2200, 2500],
   "speeds": ["blitz", "rapid", "classical"],
   "minShare": 0.03,

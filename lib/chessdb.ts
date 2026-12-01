@@ -41,6 +41,7 @@ export class ChessDbClient
   implements OpeningSource<EvaluationPosition>
 {
   readonly endpoint = chessDbEndpoint;
+  readonly statsKind = "evaluation";
 
   constructor(options: PositionClientOptions) {
     super(options, {

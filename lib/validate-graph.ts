@@ -6,9 +6,16 @@ import { compareMoves, type Deviation } from "./seed-graph";
 export function validateGraph(input: unknown): Graph {
   const graph = graphSchema.parse(input);
   const { meta, positions } = graph;
+  const statsKind = meta.statsKind ?? "games";
   const fail = (message: string): never => {
     throw new Error(message);
   };
+  if (
+    (meta.params.source === "chessdb" && statsKind !== "evaluation") ||
+    (meta.params.source === "lichess" && statsKind !== "games")
+  ) {
+    fail("Statistics kind does not match configured opening source");
+  }
   if (!Object.hasOwn(positions, meta.rootEpd)) fail("Root position is missing");
   if (meta.rootEpd !== normalizeEpd(new Chess().fen()))
     fail("Root must be the initial position");
@@ -23,6 +30,8 @@ export function validateGraph(input: unknown): Graph {
 
   for (const [epd, node] of Object.entries(positions)) {
     const chess = new Chess(node.fen);
+    if (statsKind === "evaluation" && node.games !== 0)
+      fail(`Evaluation node has game counts: ${epd}`);
     if (normalizeEpd(node.fen) !== epd) fail(`FEN disagrees with EPD: ${epd}`);
     if (chess.turn() !== node.turn) fail(`FEN disagrees with turn: ${epd}`);
     if (node.ply > meta.params.maxPly) fail(`Ply exceeds limit: ${epd}`);
@@ -38,8 +47,17 @@ export function validateGraph(input: unknown): Graph {
     ) {
       fail(`White node must have exactly one main move: ${epd}`);
     }
+    if (
+      statsKind === "evaluation" &&
+      node.turn === "b" &&
+      node.moves.length > Math.min(6, meta.params.maxRepliesPerNode)
+    ) {
+      fail(`Evaluation reply cap exceeded: ${epd}`);
+    }
     const seen = new Set<string>();
     for (const [index, move] of node.moves.entries()) {
+      if (statsKind === "games" && move.evalCp !== undefined)
+        fail(`Game-statistics edge has an evaluation: ${move.uci}`);
       if (!Object.hasOwn(positions, move.to))
         fail(`Dangling edge ${move.uci}: ${epd}`);
       if (seen.has(move.uci)) fail(`Duplicate UCI ${move.uci}: ${epd}`);
@@ -48,6 +66,7 @@ export function validateGraph(input: unknown): Graph {
       if ((node.turn === "b") !== (move.role === "reply"))
         fail(`Invalid move role: ${epd}`);
       if (
+        (statsKind === "evaluation" && move.games !== 0) ||
         move.games !== move.white + move.draws + move.black ||
         move.share !== (node.games ? move.games / node.games : 0)
       ) {
@@ -109,6 +128,10 @@ export function printValidationReport(
     .sort(([, a], [, b]) => b.moves.length - a.moves.length)
     .slice(0, 10)
     .forEach(([epd, { moves }]) => console.log(`  ${moves.length}  ${epd}`));
+  if (graph.meta.statsKind === "evaluation") {
+    console.log("Popularity deviations unavailable for evaluation data");
+    return;
+  }
   console.log("Top 10 deviation candidates");
   if (!deviations) {
     console.log(

@@ -10,6 +10,9 @@ export interface GamePosition extends GameCounts {
 
 export interface OpeningSource<Position = GamePosition> {
   readonly endpoint: string;
+  readonly statsKind: Position extends EvaluationPosition
+    ? "evaluation"
+    : "games";
   getPosition(fen: string): Promise<Position>;
 }
 

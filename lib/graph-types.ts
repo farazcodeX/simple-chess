@@ -22,7 +22,15 @@ export const speedSchema = z.enum([
   "correspondence",
 ]);
 
+export const chessDbDefaults = { replyMargin: 30, whitelistTolerance: 15 };
 export const londonConfigSchema = z.strictObject({
+  source: z.enum(["lichess", "chessdb"]).optional(),
+  chessdb: z
+    .strictObject({
+      replyMargin: gameCount.optional(),
+      whitelistTolerance: gameCount.optional(),
+    })
+    .optional(),
   ratings: z.array(ratingSchema).nonempty(),
   speeds: z.array(speedSchema).nonempty(),
   minShare: shareSchema,
@@ -50,6 +58,7 @@ export const moveSchema = z.strictObject({
   black: gameCount,
   role: z.enum(["main", "alt", "reply"]),
   why: z.literal(""),
+  evalCp: z.number().int().optional(),
 });
 export const positionSchema = z.strictObject({
   fen: z.string().min(1),
@@ -68,6 +77,7 @@ export const graphSchema = z.strictObject({
     rootEpd: z.string().min(1),
     generatedAt: z.iso.datetime(),
     source: z.url(),
+    statsKind: z.enum(["games", "evaluation"]).optional(),
     params: londonConfigSchema,
     counts: z.strictObject({
       positions: gameCount,
